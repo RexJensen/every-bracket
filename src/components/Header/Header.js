@@ -1,18 +1,18 @@
 import React from "react";
 import styled from "styled-components";
 import {
-  WIDTH_TO_SHOW_DOUBLE_HEIGHT,
   querySmallScreen,
 } from "../../../lib/constants";
-import { Code, Twitter, Bsky, Help } from "../Icons/Icons";
+import UnstyledButton from "../UnstyledButton/UnstyledButton";
+
 const SUBHEADS = [
-  "In case you forgot one",
-  "Scroll till you find a good one",
-  "Well, only the V4 ones",
+  "One of these has to be right",
+  "Scroll till you find yours",
+  "Good luck picking just one",
 ];
 
 const Wrapper = styled.header`
-  padding: 1rem 1rem 16px 24px;
+  padding: 0.75rem 1rem 0.5rem 24px;
   line-height: 1;
   border-bottom: 1px solid var(--border-color);
   font-family: monospace;
@@ -21,18 +21,20 @@ const Wrapper = styled.header`
   align-items: center;
   justify-content: space-between;
   position: relative;
+  background: linear-gradient(135deg, var(--slate-100) 0%, var(--slate-200) 100%);
 
   @media ${querySmallScreen} {
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 0.75rem;
     padding-left: 0.5rem;
     padding-right: 0.5rem;
+    text-align: center;
   }
 `;
 
 const TitleSubhead = styled.div`
   display: flex;
-  gap: 0.25rem;
+  gap: 0.15rem;
   flex-direction: column;
 
   @media ${querySmallScreen} {
@@ -41,85 +43,68 @@ const TitleSubhead = styled.div`
 `;
 
 const Subhead = styled.div`
-  font-size: 0.875rem;
-  opacity: 0.7;
-  transform: translateX(1px);
+  font-size: 0.75rem;
+  opacity: 0.6;
 `;
 
 const Title = styled.h1`
-  font-size: 1.5rem;
+  font-size: 1.4rem;
   margin: 0;
+  letter-spacing: -0.5px;
 `;
 
-const Link = styled.a`
-  color: inherit;
-  display: inline;
-  transition: color 0.1s ease-in-out;
-
-  @media (hover: hover) {
-    &:hover {
-      color: var(--neutral-500);
-    }
-  }
+const BracketCount = styled.div`
+  font-size: 0.7rem;
+  opacity: 0.5;
+  margin-top: 2px;
 `;
 
-const SelfPromotion = styled.div`
+const Attribution = styled.div`
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.5rem;
+  gap: 0.25rem;
+  font-size: 0.7rem;
 
   @media ${querySmallScreen} {
-    flex-direction: row-reverse;
-    width: 100%;
-    justify-content: space-between;
     align-items: center;
   }
 `;
 
-const TitleLink = styled.a`
-  text-decoration: none;
+const Link = styled.a`
   color: inherit;
-
-  @media (hover: hover) {
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-`;
-
-const SocialLink = styled.a`
-  display: inline-flex;
-  align-items: center;
-  width: 1.5em;
-  height: 1.5em;
-  color: var(--slate-500);
-
   transition: color 0.1s ease-in-out;
   @media (hover: hover) {
+    &:hover { color: var(--neutral-500); }
+  }
+`;
+
+const NavButtons = styled.div`
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-content: center;
+`;
+
+const NavButton = styled(UnstyledButton)`
+  font-family: monospace;
+  font-size: 0.7rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--slate-400);
+  border-radius: 4px;
+  cursor: pointer;
+  background: var(--slate-50);
+  color: var(--neutral-800);
+  transition: background-color 0.1s;
+
+  @media (hover: hover) {
     &:hover {
-      color: var(--slate-700);
+      background: var(--slate-300);
     }
   }
 `;
 
-const Socials = styled.div`
-  display: flex;
-  flex-direction: row;
-  gap: 0.5rem;
-  justify-content: flex-end;
-  align-items: center;
-
-  @media (max-width: ${WIDTH_TO_SHOW_DOUBLE_HEIGHT}px) {
-    transform: translateY(-1px);
-  }
-`;
-
-const V4Small = styled.sup`
-  font-size: 0.75rem;
-`;
-
-function Header() {
+function Header({ goToRandom }) {
   const subhead = React.useMemo(() => {
     return SUBHEADS[Math.floor(Math.random() * SUBHEADS.length)];
   }, []);
@@ -127,30 +112,23 @@ function Header() {
   return (
     <Wrapper>
       <TitleSubhead>
-        <TitleLink href="/">
-          <Title>Every UUID Dot Com</Title>
-        </TitleLink>
+        <Title>Every Bracket: Men's</Title>
         <Subhead>{subhead}</Subhead>
+        <BracketCount>
+          Brackets remaining: 9,223,372,036,854,775,808
+        </BracketCount>
       </TitleSubhead>
-      <SelfPromotion>
-        <Socials>
-          <SocialLink href="https://eieio.games/blog/writing-down-every-uuid">
-            <Help />
-          </SocialLink>
-          <SocialLink href="https://github.com/nolenroyalty/every-uuid">
-            <Code />
-          </SocialLink>
-          <SocialLink href="https://twitter.com/itseieio">
-            <Twitter />
-          </SocialLink>
-          <SocialLink href="https://bsky.app/profile/itseieio.bsky.social">
-            <Bsky />
-          </SocialLink>
-        </Socials>
-        <p>
-          A website by <Link href="https://eieio.games">eieio</Link>
-        </p>
-      </SelfPromotion>
+      <NavButtons>
+        <NavButton onClick={goToRandom}>random</NavButton>
+      </NavButtons>
+      <Attribution>
+        <span>
+          A website by <Link href="https://hoopsforecast.com">Hoops Forecast</Link>
+        </span>
+        <span>
+          Forked from <Link href="https://everyuuid.com">everyuuid.com</Link>
+        </span>
+      </Attribution>
     </Wrapper>
   );
 }
