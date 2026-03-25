@@ -2,12 +2,11 @@ import React from "react";
 import styled from "styled-components";
 import Header from "../Header/Header";
 import Scrollbar from "../Scrollbar/Scrollbar";
-import { MAX_UUID } from "../../../lib/constants";
-import UUIDDisplay from "../UUIDDisplay/UUIDDisplay";
-import SearchWidget from "../SearchWidget/SearchWidget";
+import { MAX_BRACKET } from "../../../lib/constants";
+import BracketDisplay from "../BracketDisplay/BracketDisplay";
 import FavoritesWidget from "../FavoritesWidget";
-import { indexToUUID, uuidToIndex } from "../../../lib/uuidTools";
-import JokeOverlay from "../JokeOverlay/JokeOverlay";
+import { indexToBracket, bracketToIndex } from "../../../lib/bracketTools";
+
 const Wrapper = styled.div`
   display: flex;
   flex-direction: row;
@@ -39,15 +38,13 @@ function App() {
   const [virtualPosition, setVirtualPosition] = React.useState(0n);
   const [isAnimating, setIsAnimating] = React.useState(false);
   const [targetPosition, setTargetPosition] = React.useState(null);
-  const [itemsToShow, setItemsToShow] = React.useState(40);
-  const [search, setSearch] = React.useState("");
-  const [searchDisplayed, setSearchDisplayed] = React.useState(false);
+  const [itemsToShow, setItemsToShow] = React.useState(10);
   const [showFavorites, _setShowFavorites] = React.useState(false);
   const animationRef = React.useRef(null);
 
-  const [favedUUIDs, setFavedUUIDs] = React.useState(
-    localStorage.getItem("favedUUIDs")
-      ? JSON.parse(localStorage.getItem("favedUUIDs"))
+  const [favedBrackets, setFavedBrackets] = React.useState(
+    localStorage.getItem("favedBrackets")
+      ? JSON.parse(localStorage.getItem("favedBrackets"))
       : {}
   );
 
@@ -62,29 +59,27 @@ function App() {
   const MAX_POSITION = React.useMemo(() => {
     if (showFavorites) {
       const itemsToShowBig = BigInt(itemsToShow);
-      const favedUUIDsLength = BigInt(Object.keys(favedUUIDs).length);
-      if (favedUUIDsLength > itemsToShowBig) {
-        return favedUUIDsLength - itemsToShowBig;
+      const favedLength = BigInt(Object.keys(favedBrackets).length);
+      if (favedLength > itemsToShowBig) {
+        return favedLength - itemsToShowBig;
       }
       return 0n;
-    } else return MAX_UUID - BigInt(itemsToShow);
-  }, [itemsToShow, showFavorites, favedUUIDs]);
+    }
+    return MAX_BRACKET - BigInt(itemsToShow);
+  }, [itemsToShow, showFavorites, favedBrackets]);
 
-  const toggleFavedUUID = (uuid) => {
-    setFavedUUIDs((prev) => {
-      const prevValue = prev[uuid] || false;
-      const newValue = !prevValue;
-      const newFavedUUIDs = { ...prev };
-      if (newValue) {
-        newFavedUUIDs[uuid] = true;
+  const toggleFaved = React.useCallback((bracketId) => {
+    setFavedBrackets((prev) => {
+      const newFaved = { ...prev };
+      if (newFaved[bracketId]) {
+        delete newFaved[bracketId];
       } else {
-        delete newFavedUUIDs[uuid];
+        newFaved[bracketId] = true;
       }
-
-      localStorage.setItem("favedUUIDs", JSON.stringify(newFavedUUIDs));
-      return newFavedUUIDs;
+      localStorage.setItem("favedBrackets", JSON.stringify(newFaved));
+      return newFaved;
     });
-  };
+  }, []);
 
   const animateToPosition = React.useCallback(
     (targetPos) => {
@@ -101,8 +96,6 @@ function App() {
       const duration = 300;
 
       const animate = () => {
-        // we can't use the currentTime provided by animate because it's not guaranteed
-        // to be after startTime!
         const currentTime = performance.now();
         const elapsed = currentTime - startTime;
         const progress = Math.min(elapsed / duration, 1);
@@ -132,25 +125,20 @@ function App() {
         }
       };
     }
-    // we intentionally want to save off an "old" copy of virtual position
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAnimating, targetPosition]);
 
-  const displayedUUIDs = React.useMemo(() => {
+  const displayedBrackets = React.useMemo(() => {
     if (showFavorites) {
-      const allUUIDs = Object.keys(favedUUIDs)
-        .map((uuid) => {
-          const index = uuidToIndex(uuid);
-          if (index === null) {
-            console.error("no index", uuid);
-            return null;
-          }
+      const allBrackets = Object.keys(favedBrackets)
+        .map((bracketId) => {
+          const index = BigInt(bracketId);
           return {
             index,
-            uuid,
+            bracketBits: indexToBracket(index),
+            bracketId,
           };
         })
-        .filter((item) => item !== null)
         .sort((a, b) => {
           const delta = a.index - b.index;
           if (delta < 0n) return -1;
@@ -158,92 +146,51 @@ function App() {
           return 0;
         });
       let startIndex = virtualPosition;
-      let endIndex = startIndex + BigInt(itemsToShow);
-      if (startIndex > MAX_POSITION) {
-        startIndex = MAX_POSITION;
-      }
-      return allUUIDs.slice(Number(startIndex), Number(endIndex));
+      if (startIndex > MAX_POSITION) startIndex = MAX_POSITION;
+      return allBrackets.slice(Number(startIndex), Number(startIndex) + itemsToShow);
     }
     return Array.from({ length: itemsToShow }, (_, i) => {
       const index = virtualPosition + BigInt(i);
-      if (index < 0n) {
-        return null;
-      }
-      if (index > MAX_UUID) {
-        return null;
-      }
-      const uuid = indexToUUID(index);
-      if (!uuid) {
-        console.error("no uuid", index);
-        return null;
-      }
-      return { index, uuid };
+      if (index < 0n || index >= MAX_BRACKET) return null;
+      const bracketBits = indexToBracket(index);
+      return {
+        index,
+        bracketBits,
+        bracketId: index.toString(),
+      };
     });
-  }, [virtualPosition, itemsToShow, showFavorites, favedUUIDs, MAX_POSITION]);
+  }, [virtualPosition, itemsToShow, showFavorites, favedBrackets, MAX_POSITION]);
 
-  const firstUuid = React.useMemo(() => {
-    if (showFavorites) {
-      return Object.keys(favedUUIDs)[0];
-    }
-    return indexToUUID(virtualPosition);
-  }, [virtualPosition, showFavorites, favedUUIDs]);
-
-  const [browserHash, setBrowserHash] = React.useState(null);
-
-  React.useEffect(() => {
-    setBrowserHash(window.location.hash);
-    const handleHashChange = () => {
-      setBrowserHash(window.location.hash);
-    };
-    window.addEventListener("hashchange", handleHashChange);
-    return () => {
-      window.removeEventListener("hashchange", handleHashChange);
-    };
-  }, []);
-
-  const hashContainsTheo = React.useMemo(() => {
-    if (!browserHash) {
-      return false;
-    }
-    const hash = browserHash.slice(1);
-    return hash.includes("theo");
-  }, [browserHash]);
+  // Random bracket navigation
+  const goToRandom = React.useCallback(() => {
+    // Generate a random position in [0, MAX_BRACKET)
+    const randomHigh = BigInt(Math.floor(Math.random() * 2 ** 31)) << 32n;
+    const randomLow = BigInt(Math.floor(Math.random() * 2 ** 31));
+    const randomPos = (randomHigh | randomLow) % MAX_POSITION;
+    animateToPosition(randomPos);
+  }, [MAX_POSITION, animateToPosition]);
 
   return (
     <>
-      {hashContainsTheo && <JokeOverlay firstUuid={firstUuid} />}
-      <SearchWidget
-        animateToPosition={animateToPosition}
-        virtualPosition={virtualPosition}
-        setVirtualPosition={setVirtualPosition}
-        search={search}
-        setSearch={setSearch}
-        searchDisplayed={searchDisplayed}
-        setSearchDisplayed={setSearchDisplayed}
-        displayedUUIDs={displayedUUIDs}
-        MAX_POSITION={MAX_POSITION}
-      />
       <FavoritesWidget
         setShowFavorites={setShowFavorites}
         isShowingFavorites={showFavorites}
       />
       <Wrapper>
         <HeaderAndContent>
-          <Header />
+          <Header goToRandom={goToRandom} />
           <Content>
-            <UUIDDisplay
+            <BracketDisplay
               itemsToShow={itemsToShow}
               setItemsToShow={setItemsToShow}
               virtualPosition={virtualPosition}
               setVirtualPosition={setVirtualPosition}
-              favedUUIDs={favedUUIDs}
-              toggleFavedUUID={toggleFavedUUID}
+              favedBrackets={favedBrackets}
+              toggleFaved={toggleFaved}
               isAnimating={isAnimating}
               MAX_POSITION={MAX_POSITION}
               animateToPosition={animateToPosition}
-              search={search}
-              searchDisplayed={searchDisplayed}
-              displayedUUIDs={displayedUUIDs}
+              displayedBrackets={displayedBrackets}
             />
           </Content>
         </HeaderAndContent>

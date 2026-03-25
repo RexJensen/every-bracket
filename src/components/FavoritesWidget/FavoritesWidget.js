@@ -15,7 +15,7 @@ const FavoritesButton = styled(UnstyledButton)`
   align-items: center;
   position: absolute;
   z-index: 999;
-  right: 16rem;
+  right: 4rem;
   color: inherit;
 
   --fill-color: ${(props) =>
